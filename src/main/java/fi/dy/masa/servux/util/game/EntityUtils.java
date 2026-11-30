@@ -171,8 +171,10 @@ public class EntityUtils
                 entity.setId(RAND.nextInt(entity.getId() * 4, Integer.MAX_VALUE));
             }
 
+            entity.setUUID(UUID.randomUUID());
             other = world.getEntity(entity.getUUID());
 
+            // Only re-roll if it somehow matches when deDuplicate is false
             if (other != null)
             {
                 entity.setUUID(UUID.randomUUID());
