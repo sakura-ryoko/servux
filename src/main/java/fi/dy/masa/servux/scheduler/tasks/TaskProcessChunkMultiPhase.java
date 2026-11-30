@@ -13,7 +13,6 @@ import net.minecraft.util.Util;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.gamerules.GameRules;
 
 import fi.dy.masa.servux.scheduler.TaskContext;
 import fi.dy.masa.servux.util.IntBoundingBox;
@@ -155,8 +154,8 @@ public abstract class TaskProcessChunkMultiPhase extends TaskProcessChunkBase
 		}
 	}
 
-//	private void checkCommandFeedbackGameRuleState(MinecraftServer server)
-//	{
+	private void checkCommandFeedbackGameRuleState(MinecraftServer server)
+	{
 //		boolean value = server.getGameRules().get(GameRules.SEND_COMMAND_FEEDBACK);
 //
 //		if (value)
@@ -168,17 +167,17 @@ public abstract class TaskProcessChunkMultiPhase extends TaskProcessChunkBase
 //		{
 //			this.shouldEnableFeedback = false;
 //		}
-//
-//		this.phase = TaskPhase.WAIT_FOR_CHUNKS;
-//	}
-//
-//	private void enableCommandFeedback(MinecraftServer server)
-//	{
+
+		this.phase = TaskPhase.WAIT_FOR_CHUNKS;
+	}
+
+	private void enableCommandFeedback(MinecraftServer server)
+	{
 //		if (this.shouldEnableFeedback)
 //		{
 //			server.getGameRules().set(GameRules.SEND_COMMAND_FEEDBACK, Boolean.TRUE, server);
 //		}
-//	}
+	}
 
 	protected void fetchNextChunk()
 	{
