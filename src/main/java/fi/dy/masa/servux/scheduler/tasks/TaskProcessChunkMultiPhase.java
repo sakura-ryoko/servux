@@ -4,9 +4,7 @@ import java.util.Iterator;
 import java.util.List;
 import javax.annotation.Nullable;
 
-import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.ParseResults;
-import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Util;
@@ -258,15 +256,8 @@ public abstract class TaskProcessChunkMultiPhase extends TaskProcessChunkBase
 	protected void sendCommand(final String cmd)
 	{
 		MinecraftServer server = this.context.server();
-		ParseResults<CommandSourceStack> parsed = this.parseCommand(server, cmd);
-		server.execute(() -> server.getCommands().performCommand(parsed, cmd));
+		server.execute(() -> server.getCommands().parseBox().parse(cmd, ParseContext.of(this.context.player())));
 		++this.sentCommandsThisTick;
-	}
-
-	private ParseResults<CommandSourceStack> parseCommand(MinecraftServer server, final String cmd)
-	{
-		CommandDispatcher<CommandSourceStack> dispatch = server.getCommands().getDispatcher();
-		return dispatch.parse(cmd, this.context.player().createCommandSourceStack());
 	}
 
 //	protected void sendQueuedCommands()

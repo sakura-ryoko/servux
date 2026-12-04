@@ -37,15 +37,4 @@ public abstract class MixinAllay extends PathfinderMob
 
 		return original.call(instance, gameRule);
 	}
-
-//	@Inject(method = "isItemPickupCoolingDown",
-//	        at = @At("RETURN"), cancellable = true)
-//	private void servux$fixAllayGathering2(CallbackInfoReturnable<Boolean> cir)
-//	{
-//		if (EntitiesDataProvider.INSTANCE.hasFixAllayGathering() &&
-//			cir.getReturnValue())
-//		{
-//			cir.setReturnValue(false);
-//		}
-//	}
 }

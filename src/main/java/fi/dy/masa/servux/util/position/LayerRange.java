@@ -1,14 +1,6 @@
 package fi.dy.masa.servux.util.position;
 
 import javax.annotation.Nullable;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.Level;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import io.netty.buffer.ByteBuf;
@@ -17,7 +9,16 @@ import org.jetbrains.annotations.NotNull;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.PrimitiveCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 
+import fi.dy.masa.servux.util.MathUtils;
 import fi.dy.masa.servux.util.data.json.JsonUtils;
 
 public class LayerRange
@@ -397,9 +398,9 @@ public class LayerRange
 
     protected int getWorldLimitsClampedValue(int value, IntBoundingBox limits)
     {
-        return Mth.clamp(value,
-                                limits.getMinValueForAxis(this.axis),
-                                limits.getMaxValueForAxis(this.axis));
+        return MathUtils.clamp(value,
+                               limits.getMinValueForAxis(this.axis),
+                               limits.getMaxValueForAxis(this.axis));
     }
 
     public boolean isPositionWithinRange(BlockPos pos)
@@ -543,7 +544,7 @@ public class LayerRange
     {
         if (this.axis == axis)
         {
-            return Mth.clamp(value, this.getLayerMin(), this.getLayerMax());
+            return MathUtils.clamp(value, this.getLayerMin(), this.getLayerMax());
         }
 
         //return MathHelper.clamp(value, limits.getMinValueForAxis(axis), limits.getMaxValueForAxis(axis));

@@ -3,16 +3,18 @@ package fi.dy.masa.servux.commands;
 import java.util.*;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -51,49 +53,58 @@ public class ServuxCommand implements IServerCommand
     {
         dispatcher.register(Commands
                                     .literal(this.name())
-                                    .requires(ctx -> PermissionsUtil.require(ctx, this.node()+".about", 3))
+                                    .requires(PermissionsUtil.require(this.node()+".about", 3))
+//                                    .requires(PermissionsUtil.admin())
                                     .executes(ctx -> this.sendAbout(ctx.getSource()))
                                     .then(Commands.literal("reload")
-                                                  .requires(ctx -> PermissionsUtil.require(ctx, this.node()+".reload", 4))
-                                                        .executes((ctx) ->
-                                                                  {
-                                                                      ServuxConfigProvider.INSTANCE.doReloadConfig(ctx.getSource());
-                                                                      return 1;
-                                                                  }))
+                                                  .requires(PermissionsUtil.require(this.node()+".reload", 4))
+//                                                  .requires(PermissionsUtil.owner())
+                                                  .executes((ctx) ->
+                                                            {
+                                                                ServuxConfigProvider.INSTANCE.doReloadConfig(ctx.getSource());
+                                                                return 1;
+                                                            }))
                                     .then(Commands.literal("save")
-                                                  .requires(ctx -> PermissionsUtil.require(ctx, this.node()+".save", 4))
+                                                  .requires(PermissionsUtil.require(this.node()+".save", 4))
+//                                                  .requires(PermissionsUtil.owner())
                                                   .executes((ctx) ->
                                                               {
                                                                   ServuxConfigProvider.INSTANCE.doSaveConfig(ctx.getSource());
                                                                   return 1;
                                                               }))
                                     .then(Commands.literal("set")
-                                                        .requires(ctx -> PermissionsUtil.require(ctx, this.node()+".set", 4))
-                                                        .then(settingsNode().then(Commands.argument("value", StringArgumentType.greedyString())
-                                                                                                .suggests((ctx, builder) ->
-                                                                                                          {
-                                                                                                              Identifier settingId = ctx.getArgument("setting", Identifier.class);
-                                                                                                              String settingName = StringUtils.removeDefaultMinecraftNamespace(settingId);
-                                                                                                              var setting = DataProviderManager.INSTANCE.getSettingByName(settingName);
-                                                                                                              if (setting != null)
-                                                                                                              {
-                                                                                                                  return SharedSuggestionProvider.suggest(setting.examples(), builder);
-                                                                                                              }
-                                                                                                              return builder.buildFuture();
-                                                                                                          })
-                                                                                                .executes(this::configModify))))
+                                                  .requires(PermissionsUtil.require(this.node()+".set", 4))
+//                                                  .requires(PermissionsUtil.owner())
+                                                  .then(settingsNode()
+                                                                .then(Commands.argument("value", StringArgument.greedyString())
+                                                                              .suggests(serverOnlyCustom((server, ctx, builder) ->
+                                                                                        {
+                                                                                            Identifier settingId = ctx.getArgument("setting", Identifier.class);
+                                                                                            String settingName = StringUtils.removeDefaultMinecraftNamespace(settingId);
+                                                                                            var setting = DataProviderManager.INSTANCE.getSettingByName(settingName);
+                                                                                            if (setting != null)
+                                                                                            {
+                                                                                                return SuggestionContext.suggest(setting.examples(), builder);
+                                                                                            }
+                                                                                            return builder.buildFuture();
+                                                                                        }))
+                                                                              .executes(this::configModify))))
                                     .then(Commands.literal("info")
-                                                        .requires(ctx -> PermissionsUtil.require(ctx, this.node()+".info", 4))
-                                                        .then(settingsNode().executes(this::configInfo)))
+                                                  .requires(PermissionsUtil.require(this.node()+".info", 4))
+//                                                  .requires(PermissionsUtil.owner())
+                                                  .then(settingsNode().executes(this::configInfo)))
                                     .then(Commands.literal("list")
-                                                        .requires(ctx -> PermissionsUtil.require(ctx, this.node()+".list", 4))
-                                                        .executes(ctx -> configList(ctx.getSource(), DataProviderManager.INSTANCE.getAllProviders().stream()
-                                                                                                                     .flatMap(iDataProvider -> iDataProvider.getSettings().stream()).toList()))
-                                                        .then(Commands.argument("provider", StringArgumentType.string())
-                                                                            .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(DataProviderManager.INSTANCE.getAllProviders(), builder, IDataProvider::getName, iDataProvider -> Component.literal(iDataProvider.getDescription()).append(StringUtils.translate("servux.suffix.data_provider"))))
+                                                  .requires(PermissionsUtil.require(this.node()+".list", 4))
+//                                                  .requires(PermissionsUtil.owner())
+                                                  .executes(ctx -> configList(ctx.getSource(), DataProviderManager.INSTANCE.getAllProviders().stream()
+                                                                                                                           .flatMap(iDataProvider -> iDataProvider.getSettings().stream()).toList()))
+                                                  .then(Commands.argument("provider", StringArgument.string())
+                                                                            .suggests(serverOnlyCustom((server, ctx, builder) ->
+                                                                                              SuggestionContext.suggest(DataProviderManager.INSTANCE.getAllProviders(), builder, IDataProvider::getName, iDataProvider -> Component.literal(iDataProvider.getDescription()).append(StringUtils.translate("servux.suffix.data_provider"))))
+                                                                            )
                                                                             .executes(ctx ->
                                                                                       {
-                                                                                          String provider = StringArgumentType.getString(ctx, "provider");
+                                                                                          String provider = StringArgument.getString(ctx, "provider");
                                                                                           Optional<IDataProvider> dataProvider = DataProviderManager.INSTANCE.getProviderByName(provider);
                                                                                           if (dataProvider.isEmpty())
                                                                                           {
@@ -104,25 +115,31 @@ public class ServuxCommand implements IServerCommand
                                                                                           return configList(src, dataProvider.get().getSettings());
                                                                                       })))
                                     .then(Commands.literal("search")
-                                                        .requires(ctx -> PermissionsUtil.require(ctx, this.node()+".list", 4))
-                                                        .then(Commands.argument("query", StringArgumentType.greedyString())
-                                                                            .executes(ctx ->
-                                                                                      {
-                                                                                          String query = StringArgumentType.getString(ctx, "query");
-                                                                                          var settings = configSearch(ctx, query);
-                                                                                          CommandSourceStack src = ctx.getSource();
-                                                                                          if (settings.isEmpty())
-                                                                                          {
-                                                                                              src.sendSystemMessage(StringUtils.translate("servux.command.search.none", query));
-                                                                                              return 0;
-                                                                                          }
-                                                                                          else
-                                                                                          {
-                                                                                              src.sendSystemMessage(StringUtils.translate("servux.command.search.results", settings.size(), query));
-                                                                                              return configList(src, settings);
-                                                                                          }
-                                                                                      })))
+                                                  .requires(PermissionsUtil.require(this.node()+".list", 4))
+//                                                  .requires(PermissionsUtil.owner())
+                                                  .then(Commands.argument("query", StringArgument.greedyString())
+                                                                .executes(ctx ->
+                                                                          {
+                                                                                  String query = StringArgument.getString(ctx, "query");
+                                                                                  var settings = configSearch(ctx, query);
+                                                                                  CommandSourceStack src = ctx.getSource();
+                                                                                  if (settings.isEmpty())
+                                                                                  {
+                                                                                      src.sendSystemMessage(StringUtils.translate("servux.command.search.none", query));
+                                                                                      return 0;
+                                                                                  }
+                                                                                  else
+                                                                                  {
+                                                                                      src.sendSystemMessage(StringUtils.translate("servux.command.search.results", settings.size(), query));
+                                                                                      return configList(src, settings);
+                                                                                  }
+                                                                          })))
         );
+    }
+
+    private static SuggestionProvider<CommandSourceStack> serverOnlyCustom(ServerOnlyCustomSuggestion suggestion)
+    {
+        return suggestion.toBrigadier();
     }
 
     private List<IServuxSetting<?>> configSearch(CommandContext<CommandSourceStack> ctx, String query)
@@ -200,7 +217,7 @@ public class ServuxCommand implements IServerCommand
     private ArgumentBuilder<CommandSourceStack, ?> settingsNode()
     {
         var node = Commands.argument("setting", IdentifierArgument.id());
-        node.suggests((ctx, builder) ->
+        node.suggests(serverOnlyCustom((server, ctx, builder) ->
                       {
                           if (builder.getRemainingLowerCase().contains(":"))
                           {
@@ -214,15 +231,16 @@ public class ServuxCommand implements IServerCommand
                           }
                           else
                           {
-                              SharedSuggestionProvider.suggest(DataProviderManager.INSTANCE.getAllProviders().stream()
+                              SuggestionContext.suggest(DataProviderManager.INSTANCE.getAllProviders().stream()
                                                                                            .flatMap(iDataProvider -> iDataProvider.getSettings().stream())
                                                                                            .toList(), builder, IServuxSetting::name, IServuxSetting::prettyName);
 
-                              SharedSuggestionProvider.suggest(DataProviderManager.INSTANCE.getAllProviders(), builder, IDataProvider::getName,
+                              SuggestionContext.suggest(DataProviderManager.INSTANCE.getAllProviders(), builder, IDataProvider::getName,
                                                                iDataProvider -> Component.literal(iDataProvider.getDescription()).append(StringUtils.translate("servux.suffix.data_provider")));
                           }
+
                           return builder.buildFuture();
-                      });
+                      }));
         return node;
     }
 
