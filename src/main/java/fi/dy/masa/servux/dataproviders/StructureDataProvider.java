@@ -6,7 +6,9 @@ import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -615,14 +617,18 @@ public class StructureDataProvider extends DataProviderBase
 		{
 			StructureStart start = entry.getValue();
 			Structure structure = start.getStructure();
+
 			if (structure == null)
 			{
 				continue;          // When using C2ME, this could return NULL ...
 			}
-			Identifier structureType = BuiltInRegistries.STRUCTURE_TYPE.getKey(structure.type());
+
+			// They changed where the "id" tag comes from
+			Identifier id = world.registryAccess().lookupOrThrow(Registries.STRUCTURE).getKey(structure);
+			Identifier type = BuiltInRegistries.STRUCTURE_TYPE.getKey(structure.type());
 			boolean expandBox = structure.terrainAdaptation() != TerrainAdjustment.NONE;
 
-			if (structureType != null && this.shouldSendStructure(structureType))
+			if (id != null && this.shouldSendStructure(id))
 			{
 				ChunkPos pos = entry.getKey();
 				CompoundData nbt = DataConverterNbt.fromVanillaCompound(start.createTag(ctx, pos));
@@ -630,6 +636,13 @@ public class StructureDataProvider extends DataProviderBase
 				// Should expand BB by 12
 				// This is Needed for things like Pillager Outposts
 				nbt.putBoolean("ExpandBox", expandBox);
+
+				if (type != null)
+				{
+					nbt.putString("Type", type.toString());
+				}
+
+				nbt.putString("id", id.toString());
 				list.add(nbt);
 			}
 //            else
